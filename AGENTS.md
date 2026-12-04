@@ -38,8 +38,7 @@ nothing), `go vet ./...` (root module and `server/` separately), and
 saying a change works: Go changes get `gofmt`, `go vet`, `go test`; web changes
 get `npm run typecheck` and `npm test`.
 
-Building needs a sibling checkout: `go.mod` replaces
-`github.com/juanfont/headscale` with `../headscale`. `vendor/`,
+Building needs `make vendor`; `vendor/`,
 `web/public/engine.wasm` and `wasm_exec.js` are generated and git-ignored.
 
 ## Gotchas
@@ -63,9 +62,8 @@ Things that break silently or are easy to miss:
   `testdata/` goldens. Regenerate with `go test ./engine/<pkg> -run TestGolden
   -update` only after an intentional behavior change, and review the diff. Never
   regenerate just to make a failing test pass.
-- **Headscale pin.** `HEADSCALE_REF` is set in `ci.yml`, `e2e.yml` and
-  `pages.yml`; bump all three together and keep your local `../headscale` on the
-  same commit. `make vendor` applies `engine/vendor-trim/capabilities.patch` and
+- **Headscale version.** The engine builds against published Headscale
+  (`v0.29.8`). `make vendor` applies `engine/vendor-trim/capabilities.patch` and
   fails if it no longer applies (see `engine/vendor-trim/README.md` for why the
   config stub exists). Never hand-edit `vendor/`.
 - **Tutorials.** Each lesson is a directory

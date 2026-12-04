@@ -27,9 +27,6 @@ permissions:
   contents: read
   actions: read # gh run download — restore the previous run's creds for the reaper
 
-env:
-  HEADSCALE_REF: 63123196cc21eeb301eec60bf05d5fe0a2bc4787
-
 jobs:
   corpus:
     if: ${{ github.event_name == 'schedule' || inputs.corpus }}
@@ -38,11 +35,6 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { path: tailground }
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          repository: juanfont/headscale
-          ref: ${{ env.HEADSCALE_REF }}
-          path: headscale
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version: "1.27"
@@ -127,11 +119,6 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { path: tailground }
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          repository: juanfont/headscale
-          ref: ${{ env.HEADSCALE_REF }}
-          path: headscale
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version: "1.27"
@@ -205,11 +192,6 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { path: tailground }
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          repository: juanfont/headscale
-          ref: ${{ env.HEADSCALE_REF }}
-          path: headscale
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version: "1.27"

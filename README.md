@@ -82,14 +82,7 @@ API; if unavailable, the full scenario is encoded in the URL fragment.
 
 ## Develop
 
-Requires Go 1.27+ and Node 20+. The engine builds against a sibling checkout of
-Headscale (`go.mod` replaces `github.com/juanfont/headscale` with `../headscale`).
-Check out the commit CI pins (`HEADSCALE_REF` in `.github/workflows/ci.yml`):
-
-```sh
-git clone https://github.com/juanfont/headscale ../headscale
-git -C ../headscale checkout 63123196cc21eeb301eec60bf05d5fe0a2bc4787
-```
+Requires Go 1.27+ and Node 20+.
 
 ```sh
 make vendor       # once, and after any dependency bump (vendors Headscale and applies engine/vendor-trim/capabilities.patch)

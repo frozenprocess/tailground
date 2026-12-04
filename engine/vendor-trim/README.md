@@ -46,5 +46,6 @@ allowlist, while the Tailscale control plane accepts more of them. This makes
 Tailground report a parse error for valid policies. `capabilities.patch` adds
 the missing names to the vendored allowlist; `make vendor` applies it after
 `go mod vendor`. It currently adds `tailscale.com/cap/aperture` (Aperture
-gateway grants). Drop a line when upstream Headscale allowlists that name; if
-the patch no longer applies after a bump, re-create it against the new file.
+gateway grants) plus `cap/secrets` and `cap/pam`. Drop a line when upstream
+Headscale allowlists those names; if the patch no longer applies after a bump,
+re-create it against the new file.
