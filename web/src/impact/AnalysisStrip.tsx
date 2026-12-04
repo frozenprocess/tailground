@@ -7,6 +7,7 @@ import { PosturePanel, postureCount } from "../matrix/PosturePanel";
 import { RoutePanel } from "../matrix/RoutePanel";
 import { ServicePanel } from "../matrix/ServicePanel";
 import { ExternalSharePanel, externalShareCount } from "../matrix/ExternalSharePanel";
+import { TestsPanel, testCounts } from "../matrix/TestsPanel";
 import { PairDetail } from "../matrix/PairDetail";
 import { DeviceInspector } from "../inspector/DeviceInspector";
 
@@ -15,9 +16,10 @@ const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n
 
 /**
  * The analysis strip that sits *below* the matrix grid / graph canvas (L-C).
- * Everything here is derived from the same `Result`: the four Tailground overlay
- * layers (posture / routes / services / node-sharing) as collapsible panels with
- * a count badge, plus the transient PairDetail / DeviceInspector cards.
+ * Everything here is derived from the same `Result`: the policy's own tests, the
+ * four Tailground overlay layers (posture / routes / services / node-sharing) as
+ * collapsible panels with a count badge, plus the transient PairDetail /
+ * DeviceInspector cards.
  *
  * L-D: the strip's height is a drag-persisted fraction of the impact pane
  * (`layout.strip`), and each sub-panel's collapse state persists in
@@ -53,8 +55,10 @@ export function AnalysisStrip({
 
   const overlays = !sshMode;
   const denials = result.posture ? postureCount(result.posture) : 0;
+  const tests = testCounts(result.tests);
 
   const hasContent =
+    !!result.tests ||
     !!result.posture ||
     (overlays && !!result.routes) ||
     (overlays && !!result.services) ||
@@ -62,6 +66,8 @@ export function AnalysisStrip({
     !!selectedPair ||
     (focusedActor != null && !!onCloseDevice);
 
+  // const learnVisible = useStore((s) => s.leftTab === "learn" && (s.mobilePane === "learn") || !isMobile),
+  const learnVisible = useStore((s) => s.leftTab === "learn");
   if (!hasContent) return null;
 
   const onDragMove = (e: PointerEvent) => {
@@ -112,6 +118,24 @@ export function AnalysisStrip({
         ) : focusedActor != null && onCloseDevice ? (
           <DeviceInspector result={result} deviceId={focusedActor} onClose={onCloseDevice} />
         ) : null}
+        { result.tests && (
+          <Panel
+            {...collapse("an-tests", tests.failing === 0)}
+            title="Policy tests"
+            badge={
+              tests.failing > 0 ? (
+                <span className="tests-failing">{tests.failing} failing</span>
+              ) : (
+                `${tests.passed} / ${tests.total} passing`
+              )
+            }
+          >
+          {/* don't show the pane in tutorial mode */}
+          {!learnVisible && (
+            <TestsPanel report={result.tests} />
+          )}
+          </Panel>
+        )}
 
         {result.posture &&
           overlayPanel(

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { parse as parseJsonc } from "jsonc-parser";
 import { render } from "../test/render";
 import { useStore } from "../state/store";
-import { ImportTailnetButton } from "./ImportTailnet";
+import { ImportTailnetButton } from "./ImportTailnetButton";
 
 const apiOutput = JSON.stringify({
   devices: [

@@ -2,6 +2,7 @@ package hs
 
 import (
 	"encoding/json"
+	"fmt"
 	"regexp"
 	"strings"
 
@@ -9,6 +10,7 @@ import (
 	policyv2 "github.com/juanfont/headscale/hscontrol/policy/v2"
 
 	"github.com/frozenprocess/tailground/engine/eval"
+	"github.com/frozenprocess/tailground/engine/preflight"
 )
 
 // policyTests mirrors the `tests` / `sshTests` blocks well enough to enumerate
@@ -31,7 +33,10 @@ type policyTests struct {
 
 // evalTests runs the policy's own `tests` / `sshTests` blocks (D6) and records a
 // per-assertion pass/fail report. It only runs when the policy declares tests.
-func evalTests(pm hspolicy.PolicyManager, cleanedPolicy string, res *eval.Result) {
+// Each failing assertion also becomes a "policy" error diagnostic located in
+// rawPolicy (the user's text), because Tailscale rejects a policy whose tests
+// fail. cleanedPolicy is the preflight output the assertions are read from.
+func evalTests(pm hspolicy.PolicyManager, cleanedPolicy, rawPolicy string, res *eval.Result) {
 	var pt policyTests
 	if err := json.Unmarshal([]byte(cleanedPolicy), &pt); err != nil {
 		return
@@ -50,40 +55,46 @@ func evalTests(pm hspolicy.PolicyManager, cleanedPolicy string, res *eval.Result
 	if len(pt.Tests) > 0 {
 		testErr := v2pm.RunTests()
 		g := &eval.TestGroup{Passed: testErr == nil}
-		for _, t := range pt.Tests {
-			for _, dst := range t.Accept {
+		var ptrs []string // JSON pointer of each case, parallel to g.Cases
+		for i, t := range pt.Tests {
+			for j, dst := range t.Accept {
 				g.Cases = append(g.Cases, eval.TestCase{
-					Label: t.Src + " → " + dst, Expect: "reachable", Pass: true,
+					Label: t.Src + " → " + dst, Expect: expectReachable, Pass: true,
 				})
+				ptrs = append(ptrs, fmt.Sprintf("/%s/%d/accept/%d", testsKey, i, j))
 			}
-			for _, dst := range t.Deny {
+			for j, dst := range t.Deny {
 				g.Cases = append(g.Cases, eval.TestCase{
-					Label: t.Src + " → " + dst, Expect: "blocked", Pass: true,
+					Label: t.Src + " → " + dst, Expect: expectBlocked, Pass: true,
 				})
+				ptrs = append(ptrs, fmt.Sprintf("/%s/%d/deny/%d", testsKey, i, j))
 			}
 		}
 		if !g.Passed {
 			attributeACLFailures(testErr, g)
 		}
 		report.ACL = g
+		res.Diagnostics = append(res.Diagnostics, testDiags(rawPolicy, testsKey, g, ptrs)...)
 	}
 
 	if len(pt.SSHTests) > 0 {
 		sshErr := v2pm.RunSSHTests()
 		g := &eval.TestGroup{Passed: sshErr == nil}
-		for _, t := range pt.SSHTests {
+		var ptrs []string // JSON pointer of each case, parallel to g.Cases
+		for i, t := range pt.SSHTests {
 			dstLabel := strings.Join(t.Dst, ", ")
-			add := func(users []string, expect string) {
-				for _, u := range users {
+			add := func(field string, users []string, expect string) {
+				for j, u := range users {
 					g.Cases = append(g.Cases, eval.TestCase{
 						Label:  t.Src + " → " + dstLabel + " as " + displayUser(u),
 						Expect: expect, Pass: true,
 					})
+					ptrs = append(ptrs, fmt.Sprintf("/%s/%d/%s/%d", sshTestsKey, i, field, j))
 				}
 			}
-			add(t.Accept, "reachable")
-			add(t.Deny, "blocked")
-			add(t.Check, "via check")
+			add("accept", t.Accept, expectReachable)
+			add("deny", t.Deny, expectBlocked)
+			add("check", t.Check, expectViaCheck)
 		}
 		if !g.Passed {
 			attributeSSHFailures(sshErr, g)
@@ -96,16 +107,66 @@ func evalTests(pm hspolicy.PolicyManager, cleanedPolicy string, res *eval.Result
 		if g.Passed && sshMatrixAllDeny(res.SSH) {
 			g.Passed = false
 			for i := range g.Cases {
-				if g.Cases[i].Expect != "blocked" {
+				if g.Cases[i].Expect != expectBlocked {
 					g.Cases[i].Pass = false
 					g.Cases[i].Detail = "no rule opens tcp/22 to this destination — Tailscale SSH still needs an L4 grant for port 22"
 				}
 			}
 		}
 		report.SSH = g
+		res.Diagnostics = append(res.Diagnostics, testDiags(rawPolicy, sshTestsKey, g, ptrs)...)
 	}
 
 	res.Tests = report
+}
+
+// Policy keys of the self-check blocks, as they appear in JSON pointers.
+const (
+	testsKey    = "tests"
+	sshTestsKey = "sshTests"
+)
+
+// TestCase.Expect values.
+const (
+	expectReachable = "reachable"
+	expectBlocked   = "blocked"
+	expectViaCheck  = "via check"
+)
+
+// testDiags returns one "policy" error diagnostic per failing case in g, located
+// at the case's entry in rawPolicy via ptrs (parallel to g.Cases), and one per
+// unattributed failure line, located at the block named by key. A failed group
+// with nothing to attribute still yields a single diagnostic, so a rejected
+// policy never looks clean.
+func testDiags(rawPolicy, key string, g *eval.TestGroup, ptrs []string) []eval.Diagnostic {
+	if g.Passed {
+		return nil
+	}
+	var out []eval.Diagnostic
+	for i, c := range g.Cases {
+		if c.Pass {
+			continue
+		}
+		msg := fmt.Sprintf("%s: %s should be %s", key, c.Label, c.Expect)
+		if c.Detail != "" {
+			msg += " (" + c.Detail + ")"
+		}
+		d := diag("error", "policy", "%s", msg)
+		d.Pointer = preflight.LocatePointer(rawPolicy, ptrs[i])
+		out = append(out, d)
+	}
+	blockPtr := preflight.LocatePointer(rawPolicy, "/"+key)
+	for _, ln := range g.RawFailures {
+		d := diag("error", "policy", "%s: %s", key, ln)
+		d.Pointer = blockPtr
+		out = append(out, d)
+	}
+	if len(out) == 0 {
+		d := diag("error", "policy", "%s: the policy's tests fail; Tailscale rejects this policy", key)
+		d.Pointer = blockPtr
+		out = append(out, d)
+	}
+	return out
 }
 
 // sshMatrixAllDeny reports whether the gated SSH matrix has at least one entry

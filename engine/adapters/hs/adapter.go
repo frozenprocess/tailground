@@ -133,7 +133,7 @@ func (e *Evaluator) evaluate(req eval.Request) eval.Result {
 	c.services(req.Snapshot.Services)
 	c.externalShare(extPeers, pf.ExternalShare)
 	c.ssh(req.SSHUsers)
-	evalTests(pm, pf.Policy, &res)
+	evalTests(pm, pf.Policy, req.Policy, &res)
 
 	return res
 }
