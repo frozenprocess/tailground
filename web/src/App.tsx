@@ -10,7 +10,7 @@ import { useMediaQuery, MOBILE_QUERY } from "./app/useMediaQuery";
 import { useHashRoute } from "./app/useHashRoute";
 import { useShareHydration } from "./app/useShareHydration";
 import { TourNote } from "./tutorials/TourNote";
-import { ShareBanner, ShareButton, ShareConsent } from "./app/Share";
+import { ShareBanner, ShareButton, ShareConsent } from "./app/ShareUI";
 import { ThemeToggle } from "./app/ThemeToggle";
 import { AboutButton } from "./app/AboutButton";
 import { GitHubButton } from "./app/GitHubButton";

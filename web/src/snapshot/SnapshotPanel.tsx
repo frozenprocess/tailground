@@ -7,7 +7,7 @@ import { usePaneMax } from "../app/usePaneMax";
 import { usePanelCollapse } from "../app/usePanelCollapse";
 import { LeftTabs } from "../app/LeftTabs";
 import { SnapshotJson } from "./SnapshotJson";
-import { ImportTailnetButton } from "./ImportTailnet";
+import { ImportTailnetButton } from "./ImportTailnetButton";
 import { DevicesSection, ExternalSection, ServicesSection, UsersSection } from "./Sections";
 import { GroupsHostsEditor } from "./GroupsHostsEditor";
 

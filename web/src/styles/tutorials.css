@@ -329,3 +329,16 @@ th.rowhead.clickable:hover {
   .tour-note { bottom: 76px; }
   .tour-note span { display: none; }
 }
+
+/* Policy-tests panel in the analysis strip; reuses the .grading list. */
+.tests-panel {
+  padding: 6px 12px;
+}
+.tests-reject {
+  margin: 0 0 6px;
+  color: var(--danger);
+}
+.tests-failing {
+  color: var(--danger);
+  font-weight: 600;
+}

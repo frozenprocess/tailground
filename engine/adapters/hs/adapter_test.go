@@ -320,6 +320,9 @@ func TestEvaluate_TestsGrading(t *testing.T) {
 			t.Errorf("case %q should pass", c.Label)
 		}
 	}
+	if ds := testFailureDiags(pass); len(ds) != 0 {
+		t.Errorf("passing tests must not raise diagnostics, got %+v", ds)
+	}
 
 	// Wrong port — the accept assertion fails, the deny still holds.
 	fail := New().Evaluate(eval.Request{
@@ -340,11 +343,34 @@ func TestEvaluate_TestsGrading(t *testing.T) {
 		t.Errorf("db:5432 deny should still pass, got %+v", c)
 	}
 
+	// The failing assertion surfaces as a policy error at its accept entry
+	// (line 5 of the policy text), not as a fatal one.
+	ds := testFailureDiags(fail)
+	if len(ds) != 1 {
+		t.Fatalf("want 1 test-failure diagnostic, got %+v", ds)
+	}
+	if d := ds[0]; d.Severity != "error" || !strings.HasPrefix(d.Pointer, "5:") ||
+		!strings.Contains(d.Message, "tag:web:443 should be reachable") {
+		t.Errorf("diagnostic = %+v, want an error at line 5 naming tag:web:443", d)
+	}
+
 	// No tests block — no report.
 	none := New().Evaluate(eval.Request{Snapshot: snap, Policy: `{}`})
 	if none.Tests != nil {
 		t.Errorf("policy without tests must not carry a test report")
 	}
+}
+
+// testFailureDiags returns res's diagnostics raised by a failing tests or
+// sshTests block.
+func testFailureDiags(res eval.Result) []eval.Diagnostic {
+	var out []eval.Diagnostic
+	for _, d := range res.Diagnostics {
+		if d.Code == "policy" && (strings.HasPrefix(d.Message, "tests: ") || strings.HasPrefix(d.Message, "sshTests: ")) {
+			out = append(out, d)
+		}
+	}
+	return out
 }
 
 func TestEvaluate_NoPostureNoReport(t *testing.T) {
@@ -531,5 +557,37 @@ func TestEvaluate_UndefinedPostureWarns(t *testing.T) {
 	}
 	if got := strings.Join(res.Posture.Warnings, "\n"); got != strings.Join(want, "\n") {
 		t.Errorf("warnings =\n%s\nwant\n%s", got, strings.Join(want, "\n"))
+	}
+}
+
+func TestEvaluate_SSHTestsFailureDiagnostic(t *testing.T) {
+	snap := eval.Snapshot{
+		Users: []eval.User{{ID: 1, Email: "alice@example.com"}},
+		Devices: []eval.Device{
+			{ID: 1, Name: "alice-laptop", User: "alice@example.com", IPv4: "100.64.0.1"},
+			{ID: 2, Name: "web-1", Tags: []string{"tag:web"}, IPv4: "100.64.0.2"},
+		},
+	}
+	// The ssh rule admits the login, but no ACL opens tcp/22, so the sshTests
+	// accept assertion can't hold.
+	res := New().Evaluate(eval.Request{
+		Snapshot: snap,
+		SSHUsers: []string{"root"},
+		Policy: `{
+			"tagOwners": { "tag:web": ["alice@example.com"] },
+			"acls": [ { "action": "accept", "src": ["alice@example.com"], "dst": ["tag:web:443"] } ],
+			"ssh": [ { "action": "accept", "src": ["alice@example.com"], "dst": ["tag:web"], "users": ["root"] } ],
+			"sshTests": [ { "src": "alice@example.com", "dst": ["tag:web"], "accept": ["root"] } ]
+		}`,
+	})
+	if res.Tests == nil || res.Tests.SSH == nil || res.Tests.SSH.Passed {
+		t.Fatalf("want a failing SSH test group, got %+v", res.Tests)
+	}
+	ds := testFailureDiags(res)
+	if len(ds) != 1 {
+		t.Fatalf("want 1 sshTests diagnostic, got %+v", ds)
+	}
+	if d := ds[0]; !strings.HasPrefix(d.Message, "sshTests: ") || !strings.HasPrefix(d.Pointer, "5:") {
+		t.Errorf("diagnostic = %+v, want an sshTests error at line 5", d)
 	}
 }
