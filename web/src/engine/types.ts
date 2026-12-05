@@ -84,6 +84,9 @@ export interface EngineResult {
   grants?: Record<string, string[]>;
   nodeCaps?: Record<string, Record<string, string[]>>;
   rules?: Record<string, FilterRuleView[]>;
+  /** granted protocol/port ranges no configured probe exercises — the matrix
+   *  and graph show those pairs as denied even though the policy allows them */
+  probeGaps?: ProbeGap[];
   ssh?: Record<string, SSHVerdict>;
   posture?: PostureReport;
   routes?: RouteReport;
@@ -190,6 +193,21 @@ export interface FilterRuleView {
   dstPorts?: string[];
   ipProto?: number[];
   capGrant?: string[];
+}
+
+/** A protocol/port range the compiled policy grants that no configured probe
+ *  exercises. `suggested` is a probe that would cover it: adding it makes the
+ *  gap disappear from the next result. */
+export interface ProbeGap {
+  /** protocol name the probe editor accepts: "tcp", "udp", "icmp", … or a raw
+   *  protocol number as a string */
+  proto: string;
+  /** the granted port range: "9000" | "8000-8999" | "*" */
+  ports: string;
+  /** the range's first port, or a bare protocol probe when every port is granted */
+  suggested: Probe;
+  /** devices whose compiled filter grants the range, ascending */
+  dsts: number[];
 }
 
 export interface Actor {

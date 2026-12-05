@@ -27,6 +27,7 @@ import { nodeTypes, edgeTypes } from "./nodes";
 import { portsOf, rfEdges, rfNodes, tailnetFrame } from "./rfElements";
 import { Legend } from "./Legend";
 import { FocusBar, ProbeBar } from "./GraphToolbars";
+import { ProbeGapNotice } from "../matrix/ProbeGapNotice";
 import { samePair, useHoverFocus } from "./useHoverFocus";
 import type { EdgeKind } from "./style";
 import { Panel } from "../ui/Panel";
@@ -270,6 +271,7 @@ function GraphPane() {
     >
       <UnhomedNotice />
       <ProbeBar probeNames={probeNames} />
+      <ProbeGapNotice />
       <FocusBar
         focusedLabel={focusedLabel}
         reach={reach}

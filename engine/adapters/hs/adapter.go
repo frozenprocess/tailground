@@ -12,6 +12,7 @@ import (
 	"github.com/juanfont/headscale/hscontrol/types"
 	"github.com/rs/zerolog"
 	"go4.org/netipx"
+	"tailscale.com/tailcfg"
 	"tailscale.com/types/views"
 
 	"github.com/frozenprocess/tailground/engine/eval"
@@ -61,7 +62,11 @@ type evalCtx struct {
 	probes     []eval.Probe
 	allIPs     *netipx.IPSet
 	hasPosture bool
-	res        *eval.Result
+	// rules is each device's compiled packet filter (the full filter, so with
+	// a posture layer it includes the posture-gated rules), collected for the
+	// probe-gap check after the matrix pass.
+	rules map[uint64][]tailcfg.FilterRule
+	res   *eval.Result
 }
 
 func (e *Evaluator) evaluate(req eval.Request) eval.Result {
@@ -126,7 +131,8 @@ func (e *Evaluator) evaluate(req eval.Request) eval.Result {
 		pm: pm, basePM: basePM, layer: layer,
 		nodes: nodes, devices: req.Snapshot.Devices, devByID: devByID,
 		probes: probes, allIPs: allIPs, hasPosture: pf.Posture != nil,
-		res: &res,
+		rules: map[uint64][]tailcfg.FilterRule{},
+		res:   &res,
 	}
 	c.deviceMatrix()
 	c.routes()
@@ -201,6 +207,9 @@ func (c *evalCtx) deviceMatrix() {
 		if v := filterRuleViews(ruleSrc); len(v) > 0 {
 			put(&c.res.Rules, uint64(dst.ID), v)
 		}
+		if len(ruleSrc) > 0 {
+			c.rules[uint64(dst.ID)] = ruleSrc
+		}
 
 		for _, src := range c.nodes {
 			if src.ID == dst.ID {
@@ -231,6 +240,7 @@ func (c *evalCtx) deviceMatrix() {
 			}
 		}
 	}
+	c.res.ProbeGaps = probeGaps(c.rules, c.probes)
 }
 
 // put sets (*m)[k] = v, allocating the map on first use so a result field

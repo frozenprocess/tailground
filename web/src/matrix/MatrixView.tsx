@@ -4,6 +4,7 @@ import type { Actor, EngineResult, SSHVerdict } from "../engine/types";
 import { pairKey, splitSSHKey, sshKey } from "../engine/keys";
 import { flatten, groupActors } from "./grouping";
 import { ProbeEditor } from "./ProbeEditor";
+import { ProbeGapNotice } from "./ProbeGapNotice";
 import { Panel } from "../ui/Panel";
 import { FatalNotice, UnhomedNotice } from "../impact/EngineNotice";
 import { isFatal } from "../engine/diagnostics";
@@ -117,6 +118,8 @@ export function MatrixView() {
           ))}
         </div>
       </div>
+
+      <ProbeGapNotice />
 
       <div className="pane-body">
         {!fatal && <UnhomedNotice />}

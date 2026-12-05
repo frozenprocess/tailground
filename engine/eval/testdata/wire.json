@@ -120,6 +120,20 @@
         }
       ]
     },
+    "probeGaps": [
+      {
+        "proto": "tcp",
+        "ports": "9000",
+        "suggested": {
+          "name": "tcp:9000",
+          "proto": "tcp",
+          "port": 9000
+        },
+        "dsts": [
+          2
+        ]
+      }
+    ],
     "ssh": {
       "root@1->2": "accept",
       "ubuntu@1->2": "check",

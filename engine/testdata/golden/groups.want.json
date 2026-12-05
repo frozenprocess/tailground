@@ -43,6 +43,42 @@
       }
     ]
   },
+  "probeGaps": [
+    {
+      "proto": "icmp",
+      "ports": "*",
+      "suggested": {
+        "name": "icmp",
+        "proto": "icmp"
+      },
+      "dsts": [
+        3
+      ]
+    },
+    {
+      "proto": "udp",
+      "ports": "443",
+      "suggested": {
+        "name": "udp:443",
+        "proto": "udp",
+        "port": 443
+      },
+      "dsts": [
+        3
+      ]
+    },
+    {
+      "proto": "icmpv6",
+      "ports": "*",
+      "suggested": {
+        "name": "icmpv6",
+        "proto": "icmpv6"
+      },
+      "dsts": [
+        3
+      ]
+    }
+  ],
   "actors": [
     {
       "id": 1,

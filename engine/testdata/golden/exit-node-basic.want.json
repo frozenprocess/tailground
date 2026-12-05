@@ -73,6 +73,41 @@
       }
     ]
   },
+  "probeGaps": [
+    {
+      "proto": "icmp",
+      "ports": "*",
+      "suggested": {
+        "name": "icmp",
+        "proto": "icmp"
+      },
+      "dsts": [
+        3
+      ]
+    },
+    {
+      "proto": "udp",
+      "ports": "*",
+      "suggested": {
+        "name": "udp",
+        "proto": "udp"
+      },
+      "dsts": [
+        3
+      ]
+    },
+    {
+      "proto": "icmpv6",
+      "ports": "*",
+      "suggested": {
+        "name": "icmpv6",
+        "proto": "icmpv6"
+      },
+      "dsts": [
+        3
+      ]
+    }
+  ],
   "routes": {
     "paths": [
       {

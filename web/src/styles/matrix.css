@@ -250,3 +250,37 @@ td.cell.ssh-cell.v-none {
 .verdict-chip.deny {
   color: var(--text-subtle);
 }
+
+/* ---- probe gap notice: a single line above the matrix / graph ---- */
+.probe-gap-notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 14px 0;
+  padding: 5px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-linen);
+  font-size: 12px;
+}
+.probe-gap-notice .probe-gap-summary {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.probe-gap-notice .btn {
+  padding: 3px 9px;
+}
+.probe-gap-notice .probe-gap-dismiss {
+  border: none;
+  background: transparent;
+  color: var(--text-subtle);
+  padding: 2px 6px;
+  cursor: pointer;
+}
+.probe-gap-notice .probe-gap-dismiss:hover {
+  color: var(--danger);
+}

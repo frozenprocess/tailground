@@ -95,6 +95,10 @@ type Result struct {
 	// When the policy uses device posture, posture-gated rules are applied
 	// separately (see Posture) and are not represented here.
 	Rules map[uint64][]FilterRuleView `json:"rules,omitempty"`
+	// ProbeGaps lists granted protocol/port combinations no requested probe
+	// exercises (see ProbeGap). Nil (omitted) means every granted port is
+	// covered by a probe, or the policy never compiled.
+	ProbeGaps []ProbeGap `json:"probeGaps,omitempty"`
 	// SSH is keyed by "user@srcID->dstID" to an SSH verdict. Populated only
 	// when the policy declares an `ssh` block.
 	SSH           map[string]string    `json:"ssh,omitempty"`
@@ -262,6 +266,26 @@ type FilterRuleView struct {
 	CapGrant []string `json:"capGrant,omitempty"` // "dst => cap[,cap]"
 }
 
+// ProbeGap is a protocol/port range the compiled policy grants that no
+// requested probe exercises: the matrix and graph only run the configured
+// probes, so traffic on such a range shows as denied even though the policy
+// allows it. The UI offers to add the missing probe.
+type ProbeGap struct {
+	// Proto is the protocol name the web layer's probe parser accepts:
+	// "tcp", "udp", "icmp", … or a raw protocol number as a string.
+	Proto string `json:"proto"`
+	// Ports is the granted port range: a single port ("9000"), a bounded
+	// range ("8000-8999"), or "*" for every port.
+	Ports string `json:"ports"`
+	// Suggested is a probe that would cover the gap: the range's first port,
+	// or a bare protocol probe when every port is granted. Adding it makes
+	// this gap disappear from the next result.
+	Suggested Probe `json:"suggested"`
+	// Dsts lists the devices whose compiled filter grants the range, in
+	// ascending device ID order.
+	Dsts []uint64 `json:"dsts"`
+}
+
 // Actor is one row/column of the matrix — the typed device directory the UI
 // renders from instead of re-deriving identity itself.
 type Actor struct {
@@ -318,13 +342,16 @@ const (
 // is visible.
 var DefaultSSHUsers = []string{"root", "ubuntu"}
 
-// DefaultProbes is the probe set applied when a Request declares none: one per
-// protocol family so a fresh tailnet exercises TCP, UDP and ICMP out of the box.
+// DefaultProbes is the probe set applied when a Request declares none: the
+// web app's default set (web/src/engine/types.ts defaultProbes), so results
+// from either side are computed over the same probes.
 func DefaultProbes() []Probe {
 	return []Probe{
-		{Name: "tcp", Proto: "tcp", Port: 22},
+		{Name: "ssh", Proto: "tcp", Port: 22},
+		{Name: "http", Proto: "tcp", Port: 80},
 		{Name: "https", Proto: "tcp", Port: 443},
-		{Name: "udp", Proto: "udp", Port: 53},
+		{Name: "postgres", Proto: "tcp", Port: 5432},
+		{Name: "dns", Proto: "udp", Port: 53},
 		{Name: "icmp", Proto: "icmp"},
 	}
 }

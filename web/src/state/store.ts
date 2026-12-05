@@ -43,6 +43,11 @@ interface AppState {
   activeProbe: string;
   grouping: Grouping;
   selectedPair: PairSelection | null;
+  /** Gap keys ("tcp:9000") the probe-gap notice was dismissed for; a gap with
+   *  a new key reopens it. Session-only, reset on any scenario load. */
+  dismissedProbeGaps: string[];
+  /** The "probes ⋯" popover; in the store so the probe-gap notice can open it. */
+  probeEditorOpen: boolean;
 
   // Graph
   graphEmphasize: boolean;
@@ -83,6 +88,10 @@ interface AppState {
   loadScenario: (policy: string, snapshot: Snapshot) => void;
   setProbes: (probes: Probe[]) => void;
   setSSHUsers: (users: string[]) => void;
+  /** Record the probe-gap keys the user dismissed; they stay hidden for the
+   *  session unless a gap with a new key appears. */
+  dismissProbeGaps: (keys: string[]) => void;
+  setProbeEditorOpen: (open: boolean) => void;
 
   setResult: (result: EngineResult, ms: number) => void;
   setEngineStatus: (s: EngineStatus) => void;
@@ -148,6 +157,8 @@ export const useStore = create<AppState>((set) => ({
   activeProbe: "https",
   grouping: "user",
   selectedPair: null,
+  dismissedProbeGaps: [],
+  probeEditorOpen: false,
 
   graphEmphasize: true,
   graphHideIsolated: false,
@@ -169,12 +180,19 @@ export const useStore = create<AppState>((set) => ({
   setPolicy: (policy) => set({ policy }),
   setSnapshot: (snapshot) => set({ snapshot }),
   patchSnapshot: (patch) => set((s) => ({ snapshot: { ...s.snapshot, ...patch } })),
-  loadTemplate: (policy) => set({ policy, selectedPair: null }),
-  loadPreset: (snapshot) => set({ snapshot, selectedPair: null }),
+  loadTemplate: (policy) => set({ policy, selectedPair: null, dismissedProbeGaps: [], probeEditorOpen: false }),
+  loadPreset: (snapshot) => set({ snapshot, selectedPair: null, dismissedProbeGaps: [], probeEditorOpen: false }),
   loadScenario: (policy, snapshot) =>
-    set({ policy, snapshot, selectedPair: null, focusedActor: null }),
+    set({ policy, snapshot, selectedPair: null, focusedActor: null, dismissedProbeGaps: [], probeEditorOpen: false }),
   setProbes: (probes) => set({ probes }),
   setSSHUsers: (sshUsers) => set({ sshUsers }),
+  dismissProbeGaps: (keys) =>
+    set((s) => {
+      const merged = new Set(s.dismissedProbeGaps);
+      for (const k of keys) merged.add(k);
+      return { dismissedProbeGaps: [...merged] };
+    }),
+  setProbeEditorOpen: (probeEditorOpen) => set({ probeEditorOpen }),
 
   setResult: (result, evalMs) =>
     set((s) => {
@@ -268,6 +286,8 @@ export const useStore = create<AppState>((set) => ({
       activeLesson: sh.activeLesson ?? null,
       selectedPair: null,
       focusedActor: null,
+      dismissedProbeGaps: [],
+      probeEditorOpen: false,
       loadedFromShare: true,
     });
   },
@@ -285,6 +305,8 @@ export const useStore = create<AppState>((set) => ({
       selectedPair: null,
       focusedActor: null,
       activeLesson: null,
+      dismissedProbeGaps: [],
+      probeEditorOpen: false,
       loadedFromShare: false,
       shareFailed: false,
       pendingShare: null,

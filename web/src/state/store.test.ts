@@ -49,6 +49,14 @@ it("keeps a valid SSH probe, falls back after removal and handles empty results"
   useStore.getState().setResult({ ...result, matrices: {} }, 5);
   expect(useStore.getState().activeProbe).toBe("");
 });
+it("resets the probe-gap dismissals and editor popover on a scenario load", () => {
+  useStore.setState({ dismissedProbeGaps: ["tcp:9000"], probeEditorOpen: true });
+  useStore.getState().loadScenario("{}", { users: [], devices: [] });
+  expect(useStore.getState()).toMatchObject({ dismissedProbeGaps: [], probeEditorOpen: false });
+  useStore.setState({ dismissedProbeGaps: ["tcp:9000"] });
+  useStore.getState().startFresh();
+  expect(useStore.getState().dismissedProbeGaps).toEqual([]);
+});
 it("preserves distinct template, preset and scenario reset semantics", () => {
   for (const action of ["template", "preset", "scenario"]) {
     useStore.setState({ selectedPair: { src: 1, dst: 2 }, focusedActor: 1 });

@@ -41,6 +41,47 @@
       }
     ]
   },
+  "probeGaps": [
+    {
+      "proto": "icmp",
+      "ports": "*",
+      "suggested": {
+        "name": "icmp",
+        "proto": "icmp"
+      },
+      "dsts": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "proto": "udp",
+      "ports": "*",
+      "suggested": {
+        "name": "udp",
+        "proto": "udp"
+      },
+      "dsts": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "proto": "icmpv6",
+      "ports": "*",
+      "suggested": {
+        "name": "icmpv6",
+        "proto": "icmpv6"
+      },
+      "dsts": [
+        1,
+        2,
+        3
+      ]
+    }
+  ],
   "ssh": {
     "alice@1->2": "deny",
     "alice@1->3": "accept",
